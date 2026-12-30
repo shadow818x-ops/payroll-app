@@ -77,7 +77,7 @@ class _PayrollAppState extends State<PayrollApp> {
         filled: true,
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 1,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
