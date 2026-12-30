@@ -7,87 +7,21 @@ workflows:
       flutter: stable
       java: 17
     scripts:
-      - name: Generate Android project files
+      - name: Create fresh Flutter project
         script: |
-          cp -r lib /tmp/lib_backup
-          flutter create --platforms=android .
-          rm -rf lib
-          cp -r /tmp/lib_backup lib
-
-      - name: Patch android/build.gradle (compileSdk 36)
-        script: |
-          echo "" >> android/build.gradle
-          cat >> android/build.gradle << 'EOF'
-          subprojects {
-              afterEvaluate { project ->
-                  if (project.hasProperty("android")) {
-                      project.android {
-                          compileSdkVersion 36
-                      }
-                  }
-              }
-          }
-          EOF
-
-      - name: Patch android/app/build.gradle (sync APK to Flutter path)
-        script: |
-          cat >> android/app/build.gradle << 'EOF'
-
-          // ---- Sync APK to the path Flutter CLI expects ----
-          def flutterOutDir = file("$buildDir/outputs/flutter-apk")
-          def cliOutDir = new File(rootDir.parentFile, "build/app/outputs/flutter-apk")
-          tasks.register("syncFlutterApks", Copy) {
-              from(flutterOutDir)
-              into(cliOutDir)
-              doFirst {
-                  cliOutDir.mkdirs()
-                  println "[patch] syncFlutterApks: from=${flutterOutDir} -> to=${cliOutDir}"
-              }
-              doLast {
-                  println "[patch] syncFlutterApks: done"
-              }
-          }
-          android.applicationVariants.all { variant ->
-              def cap = variant.name.capitalize()
-              ["package${cap}", "assemble${cap}"].each { tname ->
-                  tasks.matching { it.name == tname }.all { t ->
-                      t.finalizedBy(tasks.named("syncFlutterApks"))
-                      println "[patch] hook -> ${t.name} finalizedBy syncFlutterApks"
-                  }
-              }
-          }
-          gradle.buildFinished { result ->
-              if (flutterOutDir.exists() && flutterOutDir.listFiles()?.length) {
-                  cliOutDir.mkdirs()
-                  copy {
-                      from flutterOutDir
-                      into cliOutDir
-                  }
-                  println "[patch] buildFinished: synced APKs to ${cliOutDir}"
-              } else {
-                  println "[patch] buildFinished: flutterOutDir not found or empty -> ${flutterOutDir}"
-              }
-          }
-          // ---- End sync patch ----
-          EOF
-
+          rm -rf /tmp/payroll_build
+          flutter create -t app /tmp/payroll_build
+          cp -r lib /tmp/payroll_build/lib
+          cp pubspec.yaml /tmp/payroll_build/pubspec.yaml
+          echo "--- Verifying copied files ---"
+          ls -la /tmp/payroll_build/lib
       - name: Get Flutter packages
         script: |
+          cd /tmp/payroll_build
           flutter pub get
-
-      - name: Clean project
-        script: |
-          flutter clean
-          flutter pub get
-
       - name: Build APK
         script: |
+          cd /tmp/payroll_build
           flutter build apk --release
-
-      - name: Verify APK exists
-        script: |
-          echo "Searching for APK files..."
-          find build -name "*.apk" -type f
     artifacts:
-      - build/app/outputs/flutter-apk/*.apk
-      - build/**/app-release.apk
+      - /tmp/payroll_build/build/app/outputs/flutter-apk/*.apk
