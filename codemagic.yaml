@@ -13,7 +13,7 @@ workflows:
           flutter create --platforms=android .
           rm -rf lib
           cp -r /tmp/lib_backup lib
-      - name: Patch android/build.gradle (compileSdk 36)
+      - name: Patch android/build.gradle (compileSdk 36 & buildDir)
         script: |
           echo "" >> android/build.gradle
           cat >> android/build.gradle << 'EOF'
@@ -27,13 +27,19 @@ workflows:
               }
           }
           EOF
-          echo "--- آخر أسطر android/build.gradle: ---"
-          tail -15 android/build.gradle
       - name: Get Flutter packages
         script: |
+          flutter pub get
+      - name: Clean project
+        script: |
+          flutter clean
           flutter pub get
       - name: Build APK
         script: |
           flutter build apk --release
+      - name: Copy APK to expected path
+        script: |
+          mkdir -p build/app/outputs/flutter-apk
+          cp -v android/app/build/outputs/apk/release/app-release.apk build/app/outputs/flutter-apk/app-release.apk || true
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
