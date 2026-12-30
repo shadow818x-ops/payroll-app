@@ -13,6 +13,22 @@ workflows:
           flutter create --platforms=android .
           rm -rf lib
           cp -r /tmp/lib_backup lib
+      - name: Patch android/build.gradle (compileSdk 36)
+        script: |
+          echo "" >> android/build.gradle
+          cat >> android/build.gradle << 'EOF'
+          subprojects {
+              afterEvaluate { project ->
+                  if (project.hasProperty("android")) {
+                      project.android {
+                          compileSdkVersion 36
+                      }
+                  }
+              }
+          }
+          EOF
+          echo "--- آخر أسطر android/build.gradle: ---"
+          tail -15 android/build.gradle
       - name: Get Flutter packages
         script: |
           flutter pub get
