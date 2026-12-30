@@ -11,10 +11,13 @@ workflows:
         script: |
           rm -rf /tmp/payroll_build
           flutter create -t app /tmp/payroll_build
+          rm -rf /tmp/payroll_build/lib
           cp -r lib /tmp/payroll_build/lib
           cp pubspec.yaml /tmp/payroll_build/pubspec.yaml
-          echo "--- Verifying copied files ---"
+          echo "=== /tmp/payroll_build/lib contents ==="
           ls -la /tmp/payroll_build/lib
+          echo "=== first lines of main.dart ==="
+          head -10 /tmp/payroll_build/lib/main.dart
       - name: Get Flutter packages
         script: |
           cd /tmp/payroll_build
