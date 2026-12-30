@@ -12,8 +12,6 @@ void main() async {
   runApp(const PayrollApp());
 }
 
-
-
 class PayrollApp extends StatefulWidget {
   const PayrollApp({super.key});
   @override
