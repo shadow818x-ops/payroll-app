@@ -12,9 +12,7 @@ void main() async {
   runApp(const PayrollApp());
 }
 
-class AppSettings {
-  static bool darkMode = false;
-}
+
 
 class PayrollApp extends StatefulWidget {
   const PayrollApp({super.key});
