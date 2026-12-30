@@ -97,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _importBackup(BuildContext context) async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      ffinal result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['json'],
       );
