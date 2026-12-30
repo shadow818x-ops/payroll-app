@@ -13,7 +13,8 @@ workflows:
           flutter create --platforms=android .
           rm -rf lib
           cp -r /tmp/lib_backup lib
-      - name: Patch android/build.gradle
+
+      - name: Patch android/build.gradle (compileSdk 36)
         script: |
           echo "" >> android/build.gradle
           cat >> android/build.gradle << 'EOF'
@@ -27,19 +28,66 @@ workflows:
               }
           }
           EOF
+
+      - name: Patch android/app/build.gradle (sync APK to Flutter path)
+        script: |
+          cat >> android/app/build.gradle << 'EOF'
+
+          // ---- Sync APK to the path Flutter CLI expects ----
+          def flutterOutDir = file("$buildDir/outputs/flutter-apk")
+          def cliOutDir = new File(rootDir.parentFile, "build/app/outputs/flutter-apk")
+          tasks.register("syncFlutterApks", Copy) {
+              from(flutterOutDir)
+              into(cliOutDir)
+              doFirst {
+                  cliOutDir.mkdirs()
+                  println "[patch] syncFlutterApks: from=${flutterOutDir} -> to=${cliOutDir}"
+              }
+              doLast {
+                  println "[patch] syncFlutterApks: done"
+              }
+          }
+          android.applicationVariants.all { variant ->
+              def cap = variant.name.capitalize()
+              ["package${cap}", "assemble${cap}"].each { tname ->
+                  tasks.matching { it.name == tname }.all { t ->
+                      t.finalizedBy(tasks.named("syncFlutterApks"))
+                      println "[patch] hook -> ${t.name} finalizedBy syncFlutterApks"
+                  }
+              }
+          }
+          gradle.buildFinished { result ->
+              if (flutterOutDir.exists() && flutterOutDir.listFiles()?.length) {
+                  cliOutDir.mkdirs()
+                  copy {
+                      from flutterOutDir
+                      into cliOutDir
+                  }
+                  println "[patch] buildFinished: synced APKs to ${cliOutDir}"
+              } else {
+                  println "[patch] buildFinished: flutterOutDir not found or empty -> ${flutterOutDir}"
+              }
+          }
+          // ---- End sync patch ----
+          EOF
+
       - name: Get Flutter packages
         script: |
           flutter pub get
+
       - name: Clean project
         script: |
           flutter clean
           flutter pub get
+
       - name: Build APK
         script: |
           flutter build apk --release
-      - name: Copy APK to expected path
+
+      - name: Verify APK exists
         script: |
-          mkdir -p build/app/outputs/flutter-apk
-          cp -v android/app/build/outputs/apk/release/app-release.apk build/app/outputs/flutter-apk/app-release.apk
+          echo "Searching for APK files..."
+          find build -name "*.apk" -type f
     artifacts:
       - build/app/outputs/flutter-apk/*.apk
+      - build/**/app-release.apk
